@@ -38,7 +38,7 @@ class OnpayCallbackModuleFrontController extends ModuleFrontController
     {
         $onpay = Module::getInstanceByName('onpay');
         $paymentWindow = new PaymentWindow();
-        $paymentWindow->setSecret(Configuration::get(Onpay::SETTING_ONPAY_SECRET));
+        $paymentWindow->setSecret((string) Configuration::get(Onpay::SETTING_ONPAY_SECRET));
 
         $onpayUuid = Tools::getValue('onpay_uuid');
         $onpayReference = Tools::getValue('onpay_reference');

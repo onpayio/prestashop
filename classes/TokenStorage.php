@@ -39,7 +39,7 @@ class TokenStorage implements TokenStorageInterface
      *
      * @return string|null
      */
-    public function getToken()
+    public function getToken(): ?string
     {
         if (!Configuration::get('ONPAY_TOKEN')) {
             return null;
@@ -60,7 +60,7 @@ class TokenStorage implements TokenStorageInterface
      * @param string $token
      * @return mixed
      */
-    public function saveToken($token)
+    public function saveToken(string $token): void
     {
         Configuration::updateValue('ONPAY_TOKEN', $token);
     }

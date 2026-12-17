@@ -1,0 +1,245 @@
+diff --git a/src/API/PaymentWindow.php b/src/API/PaymentWindow.php
+index 61d6059..6ba7e9d 100644
+--- a/src/API/PaymentWindow.php
++++ b/src/API/PaymentWindow.php
+@@ -16,38 +16,38 @@ final class PaymentWindow
+     const SDK_VERSION_STRING = 'php-sdk' . '/' . OnPayAPI::SDK_VERSION;
+ 
+     /** @deprecated Use {@see PaymentMethod::CARD} instead. */
+-    const METHOD_CARD = PaymentMethod::CARD->value;
++    const METHOD_CARD = 'card';
+     /** @deprecated Use {@see PaymentMethod::MOBILEPAY} instead. */
+-    const METHOD_MOBILEPAY = PaymentMethod::MOBILEPAY->value;
++    const METHOD_MOBILEPAY = 'mobilepay';
+     /** @deprecated Use {@see PaymentMethod::MOBILEPAY_CHECKOUT} instead. */
+-    const METHOD_MOBILEPAY_CHECKOUT = PaymentMethod::MOBILEPAY_CHECKOUT->value;
++    const METHOD_MOBILEPAY_CHECKOUT = 'mobilepay_checkout';
+     /** @deprecated Use {@see PaymentMethod::VIABILL} instead. */
+-    const METHOD_VIABILL = PaymentMethod::VIABILL->value;
++    const METHOD_VIABILL = 'viabill';
+     /** @deprecated Use {@see PaymentMethod::ANYDAY} instead. */
+-    const METHOD_ANYDAY = PaymentMethod::ANYDAY->value;
++    const METHOD_ANYDAY = 'anyday';
+     /** @deprecated Use {@see PaymentMethod::APPLE_PAY} instead. */
+-    const METHOD_APPLEPAY = PaymentMethod::APPLE_PAY->value;
++    const METHOD_APPLEPAY = 'applepay';
+     /** @deprecated Use {@see PaymentMethod::GOOGLE_PAY} instead. */
+-    const METHOD_GOOGLEPAY = PaymentMethod::GOOGLE_PAY->value;
++    const METHOD_GOOGLEPAY = 'googlepay';
+     /** @deprecated Use {@see PaymentMethod::VIPPS} instead. */
+-    const METHOD_VIPPS = PaymentMethod::VIPPS->value;
++    const METHOD_VIPPS = 'vipps';
+     /** @deprecated Use {@see PaymentMethod::SWISH} instead. */
+-    const METHOD_SWISH = PaymentMethod::SWISH->value;
++    const METHOD_SWISH = 'swish';
+     /** @deprecated Use {@see PaymentMethod::PAYPAL} instead. */
+-    const METHOD_PAYPAL = PaymentMethod::PAYPAL->value;
++    const METHOD_PAYPAL = 'paypal';
+     /** @deprecated Use {@see PaymentMethod::KLARNA} instead. */
+-    const METHOD_KLARNA = PaymentMethod::KLARNA->value;
++    const METHOD_KLARNA = 'klarna';
+ 
+     /** @deprecated Use {@see DeliveryDisabled::NO_REASON} instead. */
+-    const DELIVERY_DISABLED_NO_REASON = DeliveryDisabled::NO_REASON->value;
++    const DELIVERY_DISABLED_NO_REASON = 'no-reason';
+     /** @deprecated Use {@see DeliveryDisabled::NOT_PHYSICAL} instead. */
+-    const DELIVERY_DISABLED_NOT_PHYSICAL = DeliveryDisabled::NOT_PHYSICAL->value;
++    const DELIVERY_DISABLED_NOT_PHYSICAL = 'not-physical';
+     /** @deprecated Use {@see DeliveryDisabled::STORE_PICK_UP} instead. */
+-    const DELIVERY_DISABLED_STORE_PICK_UP = DeliveryDisabled::STORE_PICK_UP->value;
++    const DELIVERY_DISABLED_STORE_PICK_UP = 'store-pick-up';
+     /** @deprecated Use {@see DeliveryDisabled::PARCEL_SHOP_SELECTED} instead. */
+-    const DELIVERY_DISABLED_PARCEL_SHOP_SELECTED = DeliveryDisabled::PARCEL_SHOP_SELECTED->value;
++    const DELIVERY_DISABLED_PARCEL_SHOP_SELECTED = 'parcel-shop-selected';
+     /** @deprecated Use {@see DeliveryDisabled::PARCEL_SHOP_AUTO} instead. */
+-    const DELIVERY_DISABLED_PARCEL_SHOP_AUTO = DeliveryDisabled::PARCEL_SHOP_AUTO->value;
++    const DELIVERY_DISABLED_PARCEL_SHOP_AUTO = 'parcel-shop-auto';
+ 
+     private ?string $gatewayId = null;
+     private ?string $currency = null;
+diff --git a/src/API/Util/PaymentMethods/Enums/Methods.php b/src/API/Util/PaymentMethods/Enums/Methods.php
+index 7aa599e..7f005a6 100644
+--- a/src/API/Util/PaymentMethods/Enums/Methods.php
++++ b/src/API/Util/PaymentMethods/Enums/Methods.php
+@@ -16,27 +16,27 @@ use OnPay\API\Enum\PaymentMethod;
+  */
+ final class Methods {
+     /** @deprecated Use {@see PaymentMethod::ANYDAY} instead. */
+-    const ANYDAY = PaymentMethod::ANYDAY->value;
++    const ANYDAY = 'anyday';
+     /** @deprecated Use {@see PaymentMethod::APPLE_PAY} instead. */
+-    const APPLE_PAY = PaymentMethod::APPLE_PAY->value;
++    const APPLE_PAY = 'applepay';
+     /** @deprecated Use {@see PaymentMethod::CARD} instead. */
+-    const CARD = PaymentMethod::CARD->value;
++    const CARD = 'card';
+     /** @deprecated Use {@see PaymentMethod::GOOGLE_PAY} instead. */
+-    const GOOGLE_PAY = PaymentMethod::GOOGLE_PAY->value;
++    const GOOGLE_PAY = 'googlepay';
+     /** @deprecated Use {@see PaymentMethod::KLARNA} instead. */
+-    const KLARNA = PaymentMethod::KLARNA->value;
++    const KLARNA = 'klarna';
+     /** @deprecated Use {@see PaymentMethod::MOBILEPAY} instead. */
+-    const MOBILEPAY = PaymentMethod::MOBILEPAY->value;
++    const MOBILEPAY = 'mobilepay';
+     /** @deprecated Use {@see PaymentMethod::MOBILEPAY_CHECKOUT} instead. */
+-    const MOBILEPAY_CHECKOUT = PaymentMethod::MOBILEPAY_CHECKOUT->value;
++    const MOBILEPAY_CHECKOUT = 'mobilepay_checkout';
+     /** @deprecated Use {@see PaymentMethod::PAYPAL} instead. */
+-    const PAYPAL = PaymentMethod::PAYPAL->value;
++    const PAYPAL = 'paypal';
+     /** @deprecated Use {@see PaymentMethod::SWISH} instead. */
+-    const SWISH = PaymentMethod::SWISH->value;
++    const SWISH = 'swish';
+     /** @deprecated Use {@see PaymentMethod::VIABILL} instead. */
+-    const VIABILL = PaymentMethod::VIABILL->value;
++    const VIABILL = 'viabill';
+     /** @deprecated Use {@see PaymentMethod::VIPPS} instead. */
+-    const VIPPS = PaymentMethod::VIPPS->value;
++    const VIPPS = 'vipps';
+ 
+     private function __construct() {
+         // Static class, should never be instantiated
+diff --git a/src/API/Util/PaymentMethods/Methods/Anyday.php b/src/API/Util/PaymentMethods/Methods/Anyday.php
+index abb895f..74a66ab 100644
+--- a/src/API/Util/PaymentMethods/Methods/Anyday.php
++++ b/src/API/Util/PaymentMethods/Methods/Anyday.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class Anyday extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::DKK];
+     /** @deprecated Use {@see Anyday::getMethod()} or {@see PaymentMethod::ANYDAY} instead. */
+-    const METHOD_NAME = PaymentMethod::ANYDAY->value;
++    const METHOD_NAME = 'anyday';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::ANYDAY;
+diff --git a/src/API/Util/PaymentMethods/Methods/ApplePay.php b/src/API/Util/PaymentMethods/Methods/ApplePay.php
+index fc8755f..066cb0d 100644
+--- a/src/API/Util/PaymentMethods/Methods/ApplePay.php
++++ b/src/API/Util/PaymentMethods/Methods/ApplePay.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class ApplePay extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::ALL_CURRENCY_CODES];
+     /** @deprecated Use {@see ApplePay::getMethod()} or {@see PaymentMethod::APPLE_PAY} instead. */
+-    const METHOD_NAME = PaymentMethod::APPLE_PAY->value;
++    const METHOD_NAME = 'applepay';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::APPLE_PAY;
+diff --git a/src/API/Util/PaymentMethods/Methods/Card.php b/src/API/Util/PaymentMethods/Methods/Card.php
+index 9d3d7bf..e685686 100644
+--- a/src/API/Util/PaymentMethods/Methods/Card.php
++++ b/src/API/Util/PaymentMethods/Methods/Card.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class Card extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::ALL_CURRENCY_CODES];
+     /** @deprecated Use {@see Card::getMethod()} or {@see PaymentMethod::CARD} instead. */
+-    const METHOD_NAME = PaymentMethod::CARD->value;
++    const METHOD_NAME = 'card';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::CARD;
+diff --git a/src/API/Util/PaymentMethods/Methods/GooglePay.php b/src/API/Util/PaymentMethods/Methods/GooglePay.php
+index 3fe0c21..cfd3563 100644
+--- a/src/API/Util/PaymentMethods/Methods/GooglePay.php
++++ b/src/API/Util/PaymentMethods/Methods/GooglePay.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class GooglePay extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::ALL_CURRENCY_CODES];
+     /** @deprecated Use {@see GooglePay::getMethod()} or {@see PaymentMethod::GOOGLE_PAY} instead. */
+-    const METHOD_NAME = PaymentMethod::GOOGLE_PAY->value;
++    const METHOD_NAME = 'googlepay';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::GOOGLE_PAY;
+diff --git a/src/API/Util/PaymentMethods/Methods/Klarna.php b/src/API/Util/PaymentMethods/Methods/Klarna.php
+index 11e60a1..c0f1c73 100644
+--- a/src/API/Util/PaymentMethods/Methods/Klarna.php
++++ b/src/API/Util/PaymentMethods/Methods/Klarna.php
+@@ -25,7 +25,7 @@ final class Klarna extends PaymentMethodAbstract {
+         CurrencyCodes::PLN,
+     ];
+     /** @deprecated Use {@see Klarna::getMethod()} or {@see PaymentMethod::KLARNA} instead. */
+-    const METHOD_NAME = PaymentMethod::KLARNA->value;
++    const METHOD_NAME = 'klarna';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::KLARNA;
+diff --git a/src/API/Util/PaymentMethods/Methods/MobilePay.php b/src/API/Util/PaymentMethods/Methods/MobilePay.php
+index be82b3d..0d1e718 100644
+--- a/src/API/Util/PaymentMethods/Methods/MobilePay.php
++++ b/src/API/Util/PaymentMethods/Methods/MobilePay.php
+@@ -20,7 +20,7 @@ final class MobilePay extends PaymentMethodAbstract {
+         CurrencyCodes::EUR,
+     ];
+     /** @deprecated Use {@see MobilePay::getMethod()} or {@see PaymentMethod::MOBILEPAY} instead. */
+-    const METHOD_NAME = PaymentMethod::MOBILEPAY->value;
++    const METHOD_NAME = 'mobilepay';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::MOBILEPAY;
+diff --git a/src/API/Util/PaymentMethods/Methods/MobilePayCheckout.php b/src/API/Util/PaymentMethods/Methods/MobilePayCheckout.php
+index 0025d8c..30ec9e7 100644
+--- a/src/API/Util/PaymentMethods/Methods/MobilePayCheckout.php
++++ b/src/API/Util/PaymentMethods/Methods/MobilePayCheckout.php
+@@ -20,7 +20,7 @@ final class MobilePayCheckout extends PaymentMethodAbstract {
+         CurrencyCodes::EUR,
+     ];
+     /** @deprecated Use {@see MobilePayCheckout::getMethod()} or {@see PaymentMethod::MOBILEPAY_CHECKOUT} instead. */
+-    const METHOD_NAME = PaymentMethod::MOBILEPAY_CHECKOUT->value;
++    const METHOD_NAME = 'mobilepay_checkout';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::MOBILEPAY_CHECKOUT;
+diff --git a/src/API/Util/PaymentMethods/Methods/PayPal.php b/src/API/Util/PaymentMethods/Methods/PayPal.php
+index 9b16c95..8b5c016 100644
+--- a/src/API/Util/PaymentMethods/Methods/PayPal.php
++++ b/src/API/Util/PaymentMethods/Methods/PayPal.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class PayPal extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::ALL_CURRENCY_CODES];
+     /** @deprecated Use {@see PayPal::getMethod()} or {@see PaymentMethod::PAYPAL} instead. */
+-    const METHOD_NAME = PaymentMethod::PAYPAL->value;
++    const METHOD_NAME = 'paypal';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::PAYPAL;
+diff --git a/src/API/Util/PaymentMethods/Methods/Swish.php b/src/API/Util/PaymentMethods/Methods/Swish.php
+index 175abcd..b51e18e 100644
+--- a/src/API/Util/PaymentMethods/Methods/Swish.php
++++ b/src/API/Util/PaymentMethods/Methods/Swish.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class Swish extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::SEK];
+     /** @deprecated Use {@see Swish::getMethod()} or {@see PaymentMethod::SWISH} instead. */
+-    const METHOD_NAME = PaymentMethod::SWISH->value;
++    const METHOD_NAME = 'swish';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::SWISH;
+diff --git a/src/API/Util/PaymentMethods/Methods/ViaBill.php b/src/API/Util/PaymentMethods/Methods/ViaBill.php
+index 617c3fd..7e3eef0 100644
+--- a/src/API/Util/PaymentMethods/Methods/ViaBill.php
++++ b/src/API/Util/PaymentMethods/Methods/ViaBill.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class ViaBill extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::DKK, CurrencyCodes::EUR];
+     /** @deprecated Use {@see ViaBill::getMethod()} or {@see PaymentMethod::VIABILL} instead. */
+-    const METHOD_NAME = PaymentMethod::VIABILL->value;
++    const METHOD_NAME = 'viabill';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::VIABILL;
+diff --git a/src/API/Util/PaymentMethods/Methods/Vipps.php b/src/API/Util/PaymentMethods/Methods/Vipps.php
+index bf4b1ae..3dab8be 100644
+--- a/src/API/Util/PaymentMethods/Methods/Vipps.php
++++ b/src/API/Util/PaymentMethods/Methods/Vipps.php
+@@ -13,7 +13,7 @@ use OnPay\API\Util\PaymentMethods\Enums\CurrencyCodes;
+ final class Vipps extends PaymentMethodAbstract {
+     const CURRENCIES = [CurrencyCodes::NOK];
+     /** @deprecated Use {@see Vipps::getMethod()} or {@see PaymentMethod::VIPPS} instead. */
+-    const METHOD_NAME = PaymentMethod::VIPPS->value;
++    const METHOD_NAME = 'vipps';
+ 
+     public function getMethod(): PaymentMethod {
+         return PaymentMethod::VIPPS;

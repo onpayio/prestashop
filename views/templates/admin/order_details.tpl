@@ -102,7 +102,7 @@
                             <th>{l s='IP' mod='onpay'}</th>
                             </thead>
                             <tbody>
-                            {foreach from=$payment['onpay']->history item=history}
+                            {foreach from=$payment['history'] item=history}
                                 <tr>
                                     <td>{$history->dateTime->format('Y-m-d H:i:s')}</td>
                                     <td>{$history->action}</td>

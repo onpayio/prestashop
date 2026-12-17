@@ -45,7 +45,7 @@ class OnpayPaymentModuleFrontController extends ModuleFrontController
 
         $onpay = Module::getInstanceByName('onpay');
         $paymentWindow = new PaymentWindow();
-        $paymentWindow->setSecret(Configuration::get('ONPAY_SECRET'));
+        $paymentWindow->setSecret((string) Configuration::get('ONPAY_SECRET'));
 
         if (Tools::getValue('onpay_hmac_sha1') && $paymentWindow->validatePayment(Tools::getAllValues()) && false !== Tools::getValue('accept')) {
             // The payment was successful, we'll unset the cart.
