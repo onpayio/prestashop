@@ -473,7 +473,7 @@ class onpay extends PaymentModule
      */
     public function hookPaymentOptions(array $params)
     {
-        if ($this->getOnpayClient()->isAuthorized()) {
+        if (self::hasWindowSecret() && $this->getOnpayClient()->isAuthorized()) {
             $order = $params['cart'];
             $currency = new Currency($order->id_currency);
             $currencyUtil = new CurrencyUtil($currency->iso_code);
@@ -796,6 +796,16 @@ class onpay extends PaymentModule
     /**
      * Utilities
      */
+
+    /**
+     * Whether a window secret is stored, i.e. the store is connected to OnPay.
+     *
+     * @return bool
+     */
+    public static function hasWindowSecret()
+    {
+        return '' !== (string) Configuration::get(self::SETTING_ONPAY_SECRET);
+    }
 
     /**
      * Returns an instantiated OnPay API client
