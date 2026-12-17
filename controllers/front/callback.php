@@ -36,6 +36,11 @@ class OnpayCallbackModuleFrontController extends ModuleFrontController
 {
     public function postProcess()
     {
+        // Without a secret the HMAC key is "", which anyone can sign with.
+        if (!Onpay::hasWindowSecret()) {
+            $this->jsonResponse('Invalid values', true, 400);
+        }
+
         $onpay = Module::getInstanceByName('onpay');
         $paymentWindow = new PaymentWindow();
         $paymentWindow->setSecret((string) Configuration::get(Onpay::SETTING_ONPAY_SECRET));

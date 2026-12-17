@@ -47,7 +47,8 @@ class OnpayPaymentModuleFrontController extends ModuleFrontController
         $paymentWindow = new PaymentWindow();
         $paymentWindow->setSecret((string) Configuration::get('ONPAY_SECRET'));
 
-        if (Tools::getValue('onpay_hmac_sha1') && $paymentWindow->validatePayment(Tools::getAllValues()) && false !== Tools::getValue('accept')) {
+        // Without a secret the HMAC key is "", which anyone can sign with.
+        if (Onpay::hasWindowSecret() && Tools::getValue('onpay_hmac_sha1') && $paymentWindow->validatePayment(Tools::getAllValues()) && false !== Tools::getValue('accept')) {
             // The payment was successful, we'll unset the cart.
             Context::getContext()->cart = new Cart();
 
