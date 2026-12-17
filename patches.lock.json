@@ -1,0 +1,17 @@
+{
+    "_hash": "aa60f654c2e87ff9900edf2dbbd32238a562fcb1229ad763211c8e13ba2c653c",
+    "patches": {
+        "onpayio/php-sdk": [
+            {
+                "package": "onpayio/php-sdk",
+                "description": "PHP 8.1: enum values in constant expressions need 8.2",
+                "url": "patches/onpayio-php-sdk-2x-php81.patch",
+                "sha256": "0c4c6e34da83011f431f9bb1d788fbeb4e6d3d5923023781e89186acfbc4b65c",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}

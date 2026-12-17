@@ -50,7 +50,7 @@ class CurrencyHelper
      */
     public function minorToMajor($amount, $currency, $decimalSeparator = '.')
     {
-        $currencyConverter = (object) $this->converter->getByNumeric($currency);
+        $currencyConverter = (object) $this->converter->getByNumeric($this->padNumeric($currency));
         $amount = (string) $amount;
         if ($currencyConverter->exp > 0) {
             $newAmount = str_pad($amount, $currencyConverter->exp + 1, '0', STR_PAD_LEFT);
@@ -67,7 +67,7 @@ class CurrencyHelper
      */
     public function majorToMinor($amount, $currency, $separator)
     {
-        $currencyConverter = (object) $this->converter->getByNumeric($currency);
+        $currencyConverter = (object) $this->converter->getByNumeric($this->padNumeric($currency));
         $fraction = '';
         for ($i = 0; $i < $currencyConverter->exp; ++$i) {
             $fraction .= '0';
@@ -87,21 +87,23 @@ class CurrencyHelper
      */
     public function fromNumeric($numeric)
     {
-        // We'll add missing trailing zeroes.
-        $numeric = (string) $numeric;
-        $currencyNumeric = $numeric;
-        if (1 === strlen($numeric)) {
-            $currencyNumeric = '00' . $numeric;
-        } elseif (2 === strlen($numeric)) {
-            $currencyNumeric = '0' . $numeric;
-        }
-
         try {
-            return (object) $this->converter->getByNumeric($currencyNumeric);
+            return (object) $this->converter->getByNumeric($this->padNumeric($numeric));
         } catch (DomainException $e) {
             return null;
         } catch (OutOfBoundsException $e) {
             return null;
         }
+    }
+
+    /**
+     * ISO 4217 numeric codes are 3 digits, but may arrive as ints (eg. 36 for AUD), so we'll add missing leading zeroes.
+     *
+     * @param int|string $numeric
+     * @return string
+     */
+    private function padNumeric($numeric)
+    {
+        return str_pad((string) $numeric, 3, '0', STR_PAD_LEFT);
     }
 }

@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 - Fixed bug in hook registration
+- Upgrade to OnPay PHP SDK 2.0 and implement AuthStateStorageInterface
 
 ## [1.0.22] - 2026-06-10
 - Added SECURITY.md

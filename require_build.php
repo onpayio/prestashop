@@ -39,6 +39,7 @@ require_once __DIR__ . '/build/vendor/scoper-autoload.php';
 class_alias('PrestashopOnpay\OnPay\OnPayAPI', 'OnPay\OnPayAPI');
 
 class_alias('PrestashopOnpay\OnPay\TokenStorageInterface', 'OnPay\TokenStorageInterface');
+class_alias('PrestashopOnpay\OnPay\AuthStateStorageInterface', 'OnPay\AuthStateStorageInterface');
 
 class_alias('PrestashopOnpay\OnPay\API\GatewayService', 'OnPay\API\GatewayService');
 class_alias('PrestashopOnpay\OnPay\API\PaymentWindow', 'OnPay\API\PaymentWindow');
@@ -70,6 +71,8 @@ class_alias('PrestashopOnpay\OnPay\API\Util\Converter', 'OnPay\API\Util\Converte
 class_alias('PrestashopOnpay\OnPay\API\Util\Link', 'OnPay\API\Util\Link');
 class_alias('PrestashopOnpay\OnPay\API\Util\Pagination', 'OnPay\API\Util\Pagination');
 class_alias('PrestashopOnpay\OnPay\API\Util\Currency', 'OnPay\API\Util\Currency');
+
+class_alias('PrestashopOnpay\OnPay\API\Enum\PaymentMethod', 'OnPay\API\Enum\PaymentMethod');
 
 // Other Classes
 class_alias('PrestashopOnpay\Alcohol\ISO4217', 'Alcohol\ISO4217');

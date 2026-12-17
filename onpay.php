@@ -30,9 +30,11 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+use OnPay\API\Enum\PaymentMethod;
 use OnPay\API\Exception\ApiException;
 use OnPay\API\Exception\ConnectionException;
 use OnPay\API\Exception\InvalidFormatException;
+use OnPay\API\Exception\TokenException;
 use OnPay\API\Gateway\SimplePaymentWindowDesign;
 use OnPay\API\PaymentWindow;
 use OnPay\API\PaymentWindow\PaymentInfo;
@@ -44,6 +46,7 @@ use PrestaShop\PrestaShop\Core\Payment\PaymentOption;
 require_once __DIR__ . '/require.php';
 require_once __DIR__ . '/classes/CurrencyHelper.php';
 require_once __DIR__ . '/classes/TokenStorage.php';
+require_once __DIR__ . '/classes/AuthStateStorage.php';
 require_once __DIR__ . '/classes/Release.php';
 
 if (!defined('_PS_VERSION_')) {
@@ -115,7 +118,7 @@ class onpay extends PaymentModule
         $this->name = 'onpay';
         $this->tab = 'payments_gateways';
         $this->version = '1.0.22';
-        $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
+        $this->ps_versions_compliancy = ['min' => '9.0.0', 'max' => _PS_VERSION_];
         $this->author = 'OnPay.io';
         $this->need_instance = 0;
         $this->controllers = ['payment', 'callback'];
@@ -303,6 +306,8 @@ class onpay extends PaymentModule
             || !Configuration::deleteByName($this::SETTING_ONPAY_PAYMENTWINDOW_LANGUAGE)
             || !Configuration::deleteByName($this::SETTING_ONPAY_PAYMENTWINDOW_LANGUAGE_AUTO)
             || !Configuration::deleteByName($this::SETTING_ONPAY_TOKEN)
+            || !Configuration::deleteByName(AuthStateStorage::STATE_KEY)
+            || !Configuration::deleteByName(AuthStateStorage::VERIFIER_KEY)
             || !Configuration::deleteByName($this::SETTING_ONPAY_TESTMODE)
             || !Configuration::deleteByName($this::SETTING_ONPAY_CARDLOGOS)
             || !Configuration::deleteByName($this::SETTING_ONPAY_HOOK_VERSION)
@@ -341,11 +346,20 @@ class onpay extends PaymentModule
 
         $onpayApi = $this->getOnpayClient(true);
         if (false !== Tools::getValue('code') || 'true' === Tools::getValue('refresh')) {
-            if (!$onpayApi->isAuthorized() && false !== Tools::getValue('code')) {
-                $onpayApi->finishAuthorize(Tools::getValue('code'));
+            $code = Tools::getValue('code');
+            if (!$onpayApi->isAuthorized() && is_string($code) && '' !== $code) {
+                $state = Tools::getValue('state');
+                try {
+                    $onpayApi->finishAuthorize($code, is_string($state) && '' !== $state ? $state : null);
+                } catch (TokenException|ConnectionException $exception) {
+                    PrestaShopLogger::addLog('OnPay: Exception during OAuth callback: ' . $exception->getMessage(), 3, $exception->getCode(), 'Module', null, true);
+                    $this->htmlContent .= $this->displayError($this->l('Could not connect your OnPay account. Please try again.'));
+                }
             }
-            Configuration::updateValue(self::SETTING_ONPAY_GATEWAY_ID, $onpayApi->gateway()->getInformation()->gatewayId);
-            Configuration::updateValue(self::SETTING_ONPAY_SECRET, $onpayApi->gateway()->getPaymentWindowIntegrationSettings()->secret);
+            if ($onpayApi->isAuthorized()) {
+                Configuration::updateValue(self::SETTING_ONPAY_GATEWAY_ID, $onpayApi->gateway()->getInformation()->gatewayId);
+                Configuration::updateValue(self::SETTING_ONPAY_SECRET, $onpayApi->gateway()->getPaymentWindowIntegrationSettings()->secret);
+            }
         }
 
         if (Tools::isSubmit('btnSubmit')) {
@@ -469,7 +483,7 @@ class onpay extends PaymentModule
                 return;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_CARD) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_CARD)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_CARD) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::CARD)) {
                 $cardLogos = [];
                 foreach (json_decode(Configuration::get(self::SETTING_ONPAY_CARDLOGOS), true) as $cardLogo) {
                     $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/' . $cardLogo . '.svg');
@@ -481,17 +495,17 @@ class onpay extends PaymentModule
                 $cardOption = new PaymentOption();
                 $cardOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay with credit card'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_CARD, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::CARD, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos($cardLogos, self::SETTING_ONPAY_EXTRA_PAYMENTS_CARD));
                 $payment_options[] = $cardOption;
             }
 
             // Not available in testmode
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_APPLE_PAY) && !Configuration::get(self::SETTING_ONPAY_TESTMODE) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_APPLEPAY)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_APPLE_PAY) && !Configuration::get(self::SETTING_ONPAY_TESTMODE) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::APPLE_PAY)) {
                 $apOption = new PaymentOption();
                 $apOption->setModuleName($this->name . '_applepay')
                     ->setCallToActionText($this->l('Pay using Apple Pay'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_APPLEPAY, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::APPLE_PAY, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/apple-pay.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_APPLE_PAY));
@@ -499,88 +513,88 @@ class onpay extends PaymentModule
             }
 
             // Not available in testmode
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_GOOGLE_PAY) && !Configuration::get(self::SETTING_ONPAY_TESTMODE) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_GOOGLEPAY)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_GOOGLE_PAY) && !Configuration::get(self::SETTING_ONPAY_TESTMODE) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::GOOGLE_PAY)) {
                 $gpOption = new PaymentOption();
                 $gpOption->setModuleName($this->name . '_googlepay')
                     ->setCallToActionText($this->l('Pay using Google Pay'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_GOOGLEPAY, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::GOOGLE_PAY, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/google-pay.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_GOOGLE_PAY));
                 $payment_options[] = $gpOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_VIABILL) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_VIABILL)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_VIABILL) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::VIABILL)) {
                 $vbOption = new PaymentOption();
                 $vbOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through ViaBill'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_VIABILL, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::VIABILL, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/viabill.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_VIABILL));
                 $payment_options[] = $vbOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_ANYDAY) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_ANYDAY)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_ANYDAY) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::ANYDAY)) {
                 $asOption = new PaymentOption();
                 $asOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through Anyday'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_ANYDAY, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::ANYDAY, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/anyday.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_ANYDAY));
                 $payment_options[] = $asOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_VIPPS) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_VIPPS)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_VIPPS) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::VIPPS)) {
                 $vipOption = new PaymentOption();
                 $vipOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through Vipps'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_VIPPS, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::VIPPS, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/vipps.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_VIPPS));
                 $payment_options[] = $vipOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_SWISH) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_SWISH)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_SWISH) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::SWISH)) {
                 $swiOption = new PaymentOption();
                 $swiOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through Swish'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_SWISH, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::SWISH, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/swish.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_SWISH));
                 $payment_options[] = $swiOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_MOBILEPAY) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_MOBILEPAY)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_MOBILEPAY) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::MOBILEPAY)) {
                 $mpoOption = new PaymentOption();
                 $mpoOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through MobilePay'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_MOBILEPAY, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::MOBILEPAY, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/mobilepay.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_MOBILEPAY));
                 $payment_options[] = $mpoOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_KLARNA) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_KLARNA)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_KLARNA) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::KLARNA)) {
                 $swiOption = new PaymentOption();
                 $swiOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through Klarna'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_KLARNA, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::KLARNA, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/klarna.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_KLARNA));
                 $payment_options[] = $swiOption;
             }
 
-            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_PAYPAL) && $currencyUtil->isPaymentMethodAvailable(PaymentWindow::METHOD_PAYPAL)) {
+            if (Configuration::get(self::SETTING_ONPAY_EXTRA_PAYMENTS_PAYPAL) && $currencyUtil->isPaymentMethodAvailable(PaymentMethod::PAYPAL)) {
                 $swiOption = new PaymentOption();
                 $swiOption->setModuleName($this->name)
                     ->setCallToActionText($this->l('Pay through PayPal'))
-                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentWindow::METHOD_PAYPAL, $currency)))
+                    ->setForm($this->renderPaymentWindowForm($this->getPaymentWindow($order, PaymentMethod::PAYPAL, $currency)))
                     ->setAdditionalInformation($this->renderMethodLogos([
                         $cardLogos[] = Media::getMediaPath(_PS_MODULE_DIR_ . $this->name . '/views/img/paypal.svg'),
                     ], self::SETTING_ONPAY_EXTRA_PAYMENTS_PAYPAL));
@@ -736,11 +750,12 @@ class onpay extends PaymentModule
 
                     $currencyCode = $onpayInfo->currencyCode;
 
-                    array_walk($onpayInfo->history, function (TransactionHistory $history) use ($currencyCode) {
-                        $amount = $history->amount;
-                        $amount = $this->currencyHelper->minorToMajor($amount, $currencyCode, ',');
-                        $history->amount = $amount;
-                    });
+                    // TransactionHistory::$amount is typed int, so formatted amounts are put on copies of the history entries.
+                    $history = array_map(function (TransactionHistory $history) use ($currencyCode) {
+                        $entry = (object) get_object_vars($history);
+                        $entry->amount = $this->currencyHelper->minorToMajor($history->amount, $currencyCode, ',');
+                        return $entry;
+                    }, $onpayInfo->history);
 
                     $refundable = $onpayInfo->charged - $onpayInfo->refunded;
                     $refundable = $this->currencyHelper->minorToMajor($refundable, $onpayInfo->currencyCode, ',');
@@ -748,6 +763,7 @@ class onpay extends PaymentModule
                         'details' => ['amount' => $amount, 'chargeable' => $chargable, 'refunded' => $refunded, 'charged' => $charged, 'refundable' => $refundable, 'currency' => $currency],
                         'payment' => $payment,
                         'onpay' => $onpayInfo,
+                        'history' => $history,
                     ];
                 }
             }
@@ -789,6 +805,7 @@ class onpay extends PaymentModule
     private function getOnpayClient($prepareRedirectUri = false)
     {
         $tokenStorage = new TokenStorage();
+        $authStateStorage = new AuthStateStorage();
 
         $params = [];
         // AdminToken cannot be generated on payment pages
@@ -804,11 +821,15 @@ class onpay extends PaymentModule
         }
 
         $url = $this->generateUrl($params);
-        $onPayAPI = new OnPayAPI($tokenStorage, [
-            'client_id' => 'Onpay Prestashop',
-            'redirect_uri' => $url,
-            'platform' => self::ONPAY_PLATFORM_STRING,
-        ]);
+        $onPayAPI = new OnPayAPI(
+            $tokenStorage,
+            [
+                'client_id' => 'Onpay Prestashop',
+                'redirect_uri' => $url,
+                'platform' => self::ONPAY_PLATFORM_STRING,
+            ],
+            $authStateStorage
+        );
         return $onPayAPI;
     }
 
@@ -826,12 +847,12 @@ class onpay extends PaymentModule
         $orderTotal = number_format($order->getOrderTotal(), $isoCurrency->exp, '', '');
 
         $paymentWindow = new PaymentWindow();
-        $paymentWindow->setGatewayId(Configuration::get(self::SETTING_ONPAY_GATEWAY_ID));
-        $paymentWindow->setSecret(Configuration::get(self::SETTING_ONPAY_SECRET));
+        $paymentWindow->setGatewayId((string) Configuration::get(self::SETTING_ONPAY_GATEWAY_ID));
+        $paymentWindow->setSecret((string) Configuration::get(self::SETTING_ONPAY_SECRET));
         $paymentWindow->setCurrency($isoCurrency->alpha3);
         $paymentWindow->setAmount($orderTotal);
         // Reference must be unique (eg. invoice number)
-        $paymentWindow->setReference($order->id);
+        $paymentWindow->setReference((string) $order->id);
         $paymentWindow->setAcceptUrl($this->context->link->getModuleLink('onpay', 'payment', ['accept' => 1], Configuration::get('PS_SSL_ENABLED')));
         $paymentWindow->setDeclineUrl($this->context->link->getModuleLink('onpay', 'payment', [], Configuration::get('PS_SSL_ENABLED')));
         $paymentWindow->setType('payment');
@@ -915,11 +936,7 @@ class onpay extends PaymentModule
         $paymentWindow->setInfo($paymentInfo);
 
         // Enable testmode
-        if (Configuration::get(self::SETTING_ONPAY_TESTMODE)) {
-            $paymentWindow->setTestMode(1);
-        } else {
-            $paymentWindow->setTestMode(0);
-        }
+        $paymentWindow->setTestModeEnabled((bool) Configuration::get(self::SETTING_ONPAY_TESTMODE));
 
         return $paymentWindow;
     }
@@ -938,6 +955,8 @@ class onpay extends PaymentModule
         if ($paymentInfo instanceof PaymentInfo) {
             $method = 'set' . $parameter;
             if (method_exists($paymentInfo, $method)) {
+                // The SDK validates values with preg_match under strict types, so scalars must be passed as strings.
+                $value = is_array($value) ? array_map([$this, 'toNullableString'], $value) : $this->toNullableString($value);
                 try {
                     if (is_array($value)) {
                         call_user_func_array([$paymentInfo, $method], $value);
@@ -949,6 +968,15 @@ class onpay extends PaymentModule
                 }
             }
         }
+    }
+
+    /**
+     * @param mixed $value
+     * @return string|null
+     */
+    private function toNullableString($value)
+    {
+        return is_scalar($value) ? (string) $value : null;
     }
 
     private function renderPaymentWindowForm(PaymentWindow $paymentWindow)

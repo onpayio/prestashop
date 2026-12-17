@@ -1,4 +1,4 @@
-# OnPay - Prestashop 8.X/9.X module
+# OnPay - Prestashop 9.X module
 
 Module for Prestashop webshop platform, based on the official OnPay PHP SDK.
 The module adds the following functionality to Prestashop:
@@ -7,7 +7,7 @@ The module adds the following functionality to Prestashop:
 - Management of transaction on order pages in backoffice.
 
 The module is tested and confirmed working on 
-- Prestashop v. 8.2.1 and v. 9.0.0
+- Prestashop v. 9.0.0
 
 ## Usage
 1. Install module as any other Prestashop module.
